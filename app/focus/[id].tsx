@@ -6,6 +6,7 @@ import Animated, { FadeInDown, FadeOutUp } from "react-native-reanimated";
 
 import { Confetti } from "../../src/components/Confetti";
 import { CountdownRing } from "../../src/components/CountdownRing";
+import { SpringyPressable } from "../../src/components/SpringyPressable";
 import { pointsFor, useTaskStore } from "../../src/store/useTaskStore";
 import { CATEGORY_COLORS, PALETTE } from "../../src/theme/colors";
 import { celebrateHaptics } from "../../src/utils/celebrate";
@@ -147,9 +148,10 @@ export default function FocusScreen() {
               </Text>
             </Animated.View>
           )}
-          <Pressable
+          <SpringyPressable
             onPress={done}
             disabled={celebrating}
+            pressedScale={0.97}
             className="w-full items-center rounded-3xl py-7"
             style={{
               backgroundColor: PALETTE.done,
@@ -163,7 +165,7 @@ export default function FocusScreen() {
             <Text className="text-2xl font-bold text-white">
               {celebrating ? "Nice! ✨" : "Done ✓"}
             </Text>
-          </Pressable>
+          </SpringyPressable>
         </View>
       </View>
       {celebrating && <Confetti />}

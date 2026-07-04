@@ -171,6 +171,20 @@ export function Timeline() {
           {scheduled.map((t) => (
             <TaskBlock key={t.id} task={t} now={now} />
           ))}
+
+          {/* gentle empty state near the current time */}
+          {scheduled.length === 0 && nowVisible && (
+            <View
+              pointerEvents="none"
+              className="absolute items-center"
+              style={{ top: nowOffset + 28, left: GUTTER_WIDTH, right: 12 }}
+            >
+              <Text className="text-center text-sm leading-5 text-muted">
+                Your day is a blank canvas.{"\n"}Drag a thought down here when
+                you're ready.
+              </Text>
+            </View>
+          )}
         </View>
       </Animated.ScrollView>
     </View>

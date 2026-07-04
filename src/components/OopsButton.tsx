@@ -5,6 +5,7 @@ import * as Haptics from "expo-haptics";
 
 import { useTaskStore } from "../store/useTaskStore";
 import { PALETTE } from "../theme/colors";
+import { SpringyPressable } from "./SpringyPressable";
 
 /**
  * The zero-guilt escape hatch. One tap, two gentle ways to catch up —
@@ -50,7 +51,7 @@ export function OopsButton() {
             Life happens — pick whichever feels lighter.
           </Text>
 
-          <Pressable
+          <SpringyPressable
             onPress={() => act(oopsToBrainDump)}
             className="mb-2 rounded-2xl bg-accentSoft px-4 py-4"
           >
@@ -60,9 +61,9 @@ export function OopsButton() {
             <Text className="mt-0.5 text-xs text-muted">
               They'll wait patiently — reschedule whenever.
             </Text>
-          </Pressable>
+          </SpringyPressable>
 
-          <Pressable
+          <SpringyPressable
             onPress={() => act(oopsShiftForward)}
             className="rounded-2xl bg-accentSoft px-4 py-4"
           >
@@ -72,15 +73,16 @@ export function OopsButton() {
             <Text className="mt-0.5 text-xs text-muted">
               Everything simply starts a little later.
             </Text>
-          </Pressable>
+          </SpringyPressable>
         </Animated.View>
       )}
 
-      <Pressable
+      <SpringyPressable
         onPress={() => {
           Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
           setOpen((v) => !v);
         }}
+        pressedScale={0.9}
         className="absolute bottom-6 right-5 h-16 w-16 items-center justify-center rounded-full"
         style={{
           backgroundColor: PALETTE.accent,
@@ -94,7 +96,7 @@ export function OopsButton() {
         <Text className="text-xl font-bold text-white">
           {open ? "✕" : "Oops"}
         </Text>
-      </Pressable>
+      </SpringyPressable>
     </>
   );
 }
