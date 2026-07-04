@@ -4,6 +4,8 @@ import { createJSONStorage, persist } from "zustand/middleware";
 
 import { CATEGORY_ORDER, type CategoryColor } from "../theme/colors";
 import {
+  DAY_START,
+  findNextFreeSlot,
   isOverdue,
   minutesNow,
   reshuffle,
@@ -55,6 +57,12 @@ export interface TaskStore {
   addTasks: (titles: string[]) => void;
   deleteTask: (id: string) => void;
   scheduleTask: (id: string, minutes: number) => void;
+  /**
+   * Schedule near the requested time, sliding forward to the first free slot
+   * if the exact one is taken. Falls back to earlier in the day, and stays in
+   * the inbox when the whole day is full.
+   */
+  dropTask: (id: string, minutes: number) => void;
   unscheduleTask: (id: string) => void;
   setDuration: (id: string, minutes: number) => void;
   cycleColor: (id: string) => void;
@@ -104,6 +112,26 @@ export const useTaskStore = create<TaskStore>()(
               : t,
           ),
         })),
+
+      dropTask: (id, minutes) =>
+        set((state) => {
+          const task = state.tasks.find((t) => t.id === id);
+          if (!task) return state;
+          const occupied = scheduledBlocks(state.tasks).filter(
+            (b) => b.id !== id,
+          );
+          const slot =
+            findNextFreeSlot(occupied, minutes, task.durationMinutes) ??
+            findNextFreeSlot(occupied, DAY_START, task.durationMinutes);
+          if (slot === null) return state;
+          return {
+            tasks: state.tasks.map((t) =>
+              t.id === id
+                ? { ...t, status: "scheduled" as const, scheduledAt: slot }
+                : t,
+            ),
+          };
+        }),
 
       unscheduleTask: (id) =>
         set((state) => ({

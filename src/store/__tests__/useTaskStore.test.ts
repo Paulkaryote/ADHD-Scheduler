@@ -53,6 +53,31 @@ describe("scheduling", () => {
   });
 });
 
+describe("dropTask collision handling", () => {
+  it("uses the requested slot when free", () => {
+    store().addTasks(["a"]);
+    store().dropTask(store().tasks[0].id, 9 * 60);
+    expect(store().tasks[0].scheduledAt).toBe(9 * 60);
+  });
+
+  it("slides forward to the next free slot when the target is taken", () => {
+    store().addTasks(["a", "b"]);
+    const [a, b] = store().tasks;
+    store().setDuration(a.id, 60);
+    store().scheduleTask(a.id, 9 * 60);
+    store().dropTask(b.id, 9 * 60);
+    expect(store().tasks.find((t) => t.id === b.id)?.scheduledAt).toBe(10 * 60);
+  });
+
+  it("moving a block does not collide with itself", () => {
+    store().addTasks(["a"]);
+    const id = store().tasks[0].id;
+    store().scheduleTask(id, 9 * 60);
+    store().dropTask(id, 9 * 60 + 30);
+    expect(store().tasks[0].scheduledAt).toBe(9 * 60 + 30);
+  });
+});
+
 describe("gamification", () => {
   it("awards points on completion and never subtracts", () => {
     store().addTasks(["a"]);
