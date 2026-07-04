@@ -4,14 +4,14 @@ import { GestureDetector } from "react-native-gesture-handler";
 import * as Haptics from "expo-haptics";
 
 import { useTaskStore, type Task } from "../store/useTaskStore";
-import { formatMinutes } from "../store/scheduling";
+import { formatMinutes, isOverdue } from "../store/scheduling";
 import { CATEGORY_COLORS } from "../theme/colors";
 import { GUTTER_WIDTH, minutesToOffset, SLOT_HEIGHT } from "../theme/layout";
 import { useCrossDrag, useDragContext } from "./DragContext";
 
 const DURATION_CYCLE = [30, 60, 90];
 
-export function TaskBlock({ task }: { task: Task }) {
+export function TaskBlock({ task, now }: { task: Task; now: number }) {
   const router = useRouter();
   const dropTask = useTaskStore((s) => s.dropTask);
   const unscheduleTask = useTaskStore((s) => s.unscheduleTask);
@@ -37,6 +37,17 @@ export function TaskBlock({ task }: { task: Task }) {
   const height = (task.durationMinutes / 30) * SLOT_HEIGHT - 4;
   const isDone = task.status === "done";
   const isDragging = draggingTask?.id === task.id;
+  // Slipped past? The block just goes a little quiet — never red, never loud.
+  const slipped =
+    !isDone &&
+    isOverdue(
+      {
+        id: task.id,
+        scheduledAt: task.scheduledAt,
+        durationMinutes: task.durationMinutes,
+      },
+      now,
+    );
 
   const cycleDuration = () => {
     const next =
@@ -57,8 +68,8 @@ export function TaskBlock({ task }: { task: Task }) {
       style={{
         backgroundColor: colors.fill,
         borderWidth: 1.5,
-        borderColor: colors.edge,
-        opacity: isDone ? 0.55 : isDragging ? 0.35 : 1,
+        borderColor: slipped ? "#DDD9E2" : colors.edge,
+        opacity: isDone ? 0.55 : isDragging ? 0.35 : slipped ? 0.65 : 1,
       }}
     >
       <View className="flex-row items-center justify-between">
@@ -73,6 +84,11 @@ export function TaskBlock({ task }: { task: Task }) {
           {isDone ? "✓ " : ""}
           {task.title}
         </Text>
+        {slipped && (
+          <Text className="ml-1 text-xs" style={{ color: colors.text }}>
+            ⟳
+          </Text>
+        )}
         {!isDone && (
           <Pressable
             onPress={cycleDuration}

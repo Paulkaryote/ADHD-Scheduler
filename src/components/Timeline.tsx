@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { Pressable, Text, View } from "react-native";
 import Animated, {
   useAnimatedRef,
@@ -8,7 +8,8 @@ import Animated, {
 } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
 
-import { DAY_START, minutesNow, SLOT_MINUTES } from "../store/scheduling";
+import { useNowMinutes } from "../hooks/useNowMinutes";
+import { DAY_START } from "../store/scheduling";
 import { useTaskStore } from "../store/useTaskStore";
 import { PALETTE } from "../theme/colors";
 import {
@@ -20,15 +21,6 @@ import {
 } from "../theme/layout";
 import { useDragContext } from "./DragContext";
 import { TaskBlock } from "./TaskBlock";
-
-function useNowMinutes(): number {
-  const [now, setNow] = useState(minutesNow());
-  useEffect(() => {
-    const id = setInterval(() => setNow(minutesNow()), 30_000);
-    return () => clearInterval(id);
-  }, []);
-  return now;
-}
 
 export function Timeline() {
   const tasks = useTaskStore((s) => s.tasks);
@@ -177,7 +169,7 @@ export function Timeline() {
 
           {/* scheduled blocks */}
           {scheduled.map((t) => (
-            <TaskBlock key={t.id} task={t} />
+            <TaskBlock key={t.id} task={t} now={now} />
           ))}
         </View>
       </Animated.ScrollView>

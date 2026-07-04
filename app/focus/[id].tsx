@@ -1,13 +1,14 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import * as Haptics from "expo-haptics";
+import Animated, { FadeInDown, FadeOutUp } from "react-native-reanimated";
 
+import { Confetti } from "../../src/components/Confetti";
 import { CountdownRing } from "../../src/components/CountdownRing";
-import { minutesNow } from "../../src/store/scheduling";
-import { useTaskStore } from "../../src/store/useTaskStore";
+import { pointsFor, useTaskStore } from "../../src/store/useTaskStore";
 import { CATEGORY_COLORS, PALETTE } from "../../src/theme/colors";
+import { celebrateHaptics } from "../../src/utils/celebrate";
 
 function msUntilEndOf(scheduledAt: number, durationMinutes: number): {
   endMs: number;
@@ -48,9 +49,14 @@ export default function FocusScreen() {
   }, [id]);
 
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const [celebrating, setCelebrating] = useState(false);
+  const backTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     const t = setInterval(() => setNowMs(Date.now()), 1000);
-    return () => clearInterval(t);
+    return () => {
+      clearInterval(t);
+      if (backTimer.current) clearTimeout(backTimer.current);
+    };
   }, []);
 
   if (!task || !session) {
@@ -70,11 +76,12 @@ export default function FocusScreen() {
   const progress = Math.min(Math.max(remainingMs / session.totalMs, 0), 1);
 
   const done = () => {
+    if (celebrating) return;
+    setCelebrating(true);
     completeTask(task.id);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(
-      () => {},
-    );
-    router.back();
+    celebrateHaptics();
+    // linger long enough to enjoy the confetti, then pop back
+    backTimer.current = setTimeout(() => router.back(), 1200);
   };
 
   return (
@@ -128,21 +135,38 @@ export default function FocusScreen() {
           </CountdownRing>
         </View>
 
-        <Pressable
-          onPress={done}
-          className="w-full items-center rounded-3xl py-7"
-          style={{
-            backgroundColor: PALETTE.done,
-            shadowColor: PALETTE.done,
-            shadowOpacity: 0.4,
-            shadowRadius: 16,
-            shadowOffset: { width: 0, height: 8 },
-            elevation: 6,
-          }}
-        >
-          <Text className="text-2xl font-bold text-white">Done ✓</Text>
-        </Pressable>
+        <View className="w-full items-center">
+          {celebrating && (
+            <Animated.View
+              entering={FadeInDown.springify()}
+              exiting={FadeOutUp}
+              className="mb-3 rounded-full bg-accentSoft px-4 py-1.5"
+            >
+              <Text className="text-lg font-bold text-accent">
+                +{pointsFor(task)} ★
+              </Text>
+            </Animated.View>
+          )}
+          <Pressable
+            onPress={done}
+            disabled={celebrating}
+            className="w-full items-center rounded-3xl py-7"
+            style={{
+              backgroundColor: PALETTE.done,
+              shadowColor: PALETTE.done,
+              shadowOpacity: 0.4,
+              shadowRadius: 16,
+              shadowOffset: { width: 0, height: 8 },
+              elevation: 6,
+            }}
+          >
+            <Text className="text-2xl font-bold text-white">
+              {celebrating ? "Nice! ✨" : "Done ✓"}
+            </Text>
+          </Pressable>
+        </View>
       </View>
+      {celebrating && <Confetti />}
     </SafeAreaView>
   );
 }
